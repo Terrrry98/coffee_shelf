@@ -36,7 +36,7 @@
   const num = (v) => (v === '' || v == null ? null : Number(v));
   const state = {
     view: 'beans',
-    f: { status: new Set(['ready']), brand: new Set(), origin: new Set(), roast: new Set(), process: new Set() },
+    f: { status: new Set(Object.keys(STATUS)), brand: new Set(), origin: new Set(), roast: new Set(), process: new Set() },
     sort: 'roast',
     heatOffset: 0,
     heatPick: ymd(today())
@@ -66,7 +66,7 @@
   /* ---------- 派生数据 ---------- */
   const drinksOf = (id) => drinks.filter((d) => d.beanId === id);
   const consumed = (b) => drinksOf(b.id).reduce((s, d) => s + (Number(d.grams) || 0), 0);
-  const remaining = (b) => (b.weight == null ? null : Math.max(0, b.weight - consumed(b) - (Number(b.consumedAdj) || 0)));
+  const remaining = (b) => (b.finished ? 0 : (b.weight == null ? null : Math.max(0, b.weight - consumed(b) - (Number(b.consumedAdj) || 0))));
   const unitPrice = (b) => (b.price != null && b.weight ? b.price / b.weight : null);
   function readyDate(b) { const r = parse(b.roastDate); return r && b.restDays != null ? addDays(r, b.restDays) : null; }
   function statusOf(b) {
@@ -142,7 +142,7 @@
       if (s === 'roast') return byDate(a, b);
       if (s === 'new') return byDate(b, a);
       if (s === 'rating') return (b.rating || 0) - (a.rating || 0);
-      return (unitPrice(a) == null ? Infinity : unitPrice(a)) - (unitPrice(b) == null ? Infinity : unitPrice(b));
+      return (unitPrice(b) == null ? -Infinity : unitPrice(b)) - (unitPrice(a) == null ? -Infinity : unitPrice(a));
     });
   }
   function defaultFilter() {
@@ -191,12 +191,16 @@
     const ready = active.filter((b) => statusOf(b) === 'ready').length;
     $('#stats').innerHTML = `<span class="stat ready">${icon('i-happy')}有 ${ready} 支豆子可以饮用</span>` +
       (active.length - ready ? `<span class="stat resting">${icon('i-sleep')}养豆中 ${active.length - ready} 支</span>` : '');
-    $('#navBeans').textContent = active.length || '';
     renderFilters();
     $('#sort').innerHTML = SORTS.map(([k, t]) => `<button type="button" data-sort="${k}" class="${state.sort === k ? 'on' : ''}">${t}</button>`).join('');
     const list = sorted(filtered());
     const e = $('#empty');
-    $('#grid').innerHTML = list.map(cardHtml).join('');
+    const groups = [['ready', '可以喝了'], ['resting', '养豆中'], ['done', '喝完了']];
+    $('#grid').innerHTML = groups.map(([k, t]) => {
+      const g = list.filter((b) => statusOf(b) === k);
+      if (!g.length) return '';
+      return `<section class="bgroup"><h3><span class="dot ${k}"></span>${t}<i>${g.length}</i></h3><div class="grid">${g.map(cardHtml).join('')}</div></section>`;
+    }).join('');
     $('#grid').classList.toggle('hidden', !list.length);
     $('#count').textContent = list.length ? '共 ' + list.length + ' 支' : '';
     e.classList.toggle('hidden', !!list.length);
@@ -550,7 +554,7 @@
     if (chip) { const s = state.f[chip.dataset.k]; if (s.has(chip.dataset.v)) s.delete(chip.dataset.v); else s.add(chip.dataset.v); renderBeans(); return; }
     const btn = e.target.closest('.ms-btn');
     if (btn) { const ms = btn.parentElement, was = ms.classList.contains('open'); document.querySelectorAll('.mselect.open').forEach((m) => m.classList.remove('open')); ms.classList.toggle('open', !was); return; }
-    if (e.target.closest('[data-clear]')) { state.f.status = new Set(['ready']); ['brand', 'origin', 'roast', 'process'].forEach((k) => state.f[k].clear()); renderBeans(); }
+    if (e.target.closest('[data-clear]')) { state.f.status = new Set(Object.keys(STATUS)); ['brand', 'origin', 'roast', 'process'].forEach((k) => state.f[k].clear()); renderBeans(); }
   });
   $('#filters').addEventListener('change', (e) => {
     const box = e.target.closest('.ms-panel input');
