@@ -8,7 +8,7 @@
     done: { label: '喝完了', icon: 'i-empty' }
   };
   const PROCESS_HINTS = ['水洗', '日晒', '蜜处理', '厌氧日晒', '厌氧发酵', '半水洗', '湿刨法', '酒酿处理'];
-  const PROCESS_ICONS = [[/厌氧|发酵|碳酸|酒酿|酵母/, 'i-bubble'], [/蜜/, 'i-bee'], [/日晒|自然/, 'i-sun'], [/水洗|湿刨/, 'i-drop']];
+  const PROCESS_EMOJI = [[/厌氧|发酵|碳酸|酒酿|酵母/, '🫧'], [/蜜/, '🐝'], [/日晒|自然/, '☀️'], [/水洗|湿刨/, '💧']];
   const ORIGIN_HINTS = ['埃塞俄比亚', '肯尼亚', '哥伦比亚', '巴拿马', '中国云南', '厄瓜多尔', '危地马拉', '印度尼西亚', '巴西', '哥斯达黎加'];
   const SORTS = [['roast', '烘焙日期'], ['new', '新到'], ['rating', '评分'], ['price', '克价']];
   const PH_COLORS = ['#5FA8D3', '#6FB43A', '#F2A93B', '#7CC3EC', '#C9664A', '#8CC63F'];
@@ -75,10 +75,11 @@
     const r = readyDate(b);
     return r && r > today() ? 'resting' : 'ready';
   }
-  function processIcon(p) {
-    for (const [re, id] of PROCESS_ICONS) if (re.test(p || '')) return id;
+  function processEmoji(p) {
+    for (const [re, e] of PROCESS_EMOJI) if (re.test(p || '')) return e;
     return '';
   }
+  const ROAST_EMOJI = { 浅烘: '🌤️', 中浅烘: '⛅', 中烘: '🌥️', 中深烘: '🌆', 深烘: '🌃' };
   const beanLabel = (b) => b.brand + (b.name ? ' ' + b.name : '');
   function phColor(s) { let h = 0; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PH_COLORS[h % PH_COLORS.length]; }
   function picHtml(b) {
@@ -168,7 +169,7 @@
     const st = statusOf(b);
     const ppg = unitPrice(b);
     const left = remaining(b);
-    const pIcon = processIcon(b.process);
+    const pEmoji = processEmoji(b.process);
     const foot = left != null ? `剩 <b>${fmtG(left)}</b> g` : '克重未填';
     const price = ppg != null ? ` · ¥${ppg.toFixed(2)}/g` : (b.price != null ? ` · ¥${b.price}` : '');
     return `<article class="card ${st === 'done' ? 'done' : ''}" data-id="${esc(b.id)}" tabindex="0">
@@ -176,8 +177,8 @@
       <div class="ttl"><b>${esc(b.brand)}</b>${b.name ? `<span>${esc(b.name)}</span>` : ''}</div>
       <div class="sub">${esc([b.origin, b.region].filter(Boolean).join(' · ')) || DASH}</div>
       <div class="info">
-        ${b.process ? `<div><i>${pIcon ? icon(pIcon) : ''}PROCESS 处理法</i>${esc(b.process)}</div>` : ''}
-        <div><i>ROAST 烘焙程度</i>${esc(b.roast) || DASH}</div>
+        ${b.process ? `<div><i>PROCESS 处理法</i>${pEmoji ? pEmoji + ' ' : ''}${esc(b.process)}</div>` : ''}
+        <div><i>ROAST 烘焙程度</i>${b.roast ? (ROAST_EMOJI[b.roast] || '') + ' ' + esc(b.roast) : DASH}</div>
         <div><i>ROASTED 烘焙日期</i>${esc(b.roastDate)}</div>
       </div>
       <div class="foot"><span class="left">${foot}${price}</span>${b.rating ? starsHtml(b.rating) : '<span class="left">还没评价</span>'}</div>
@@ -199,7 +200,7 @@
     e.classList.toggle('hidden', !!list.length);
     if (list.length) return;
     if (!beans.length) {
-      e.innerHTML = `<svg viewBox="0 0 24 24" fill="#D9CDB8" style="width:76px;height:76px"><use href="#i-mascot"/></svg><p>还没有豆子。记下第一支，它就会出现在这里。</p><button type="button" class="btn pri" data-act="new-bean">${icon('i-plus')}记一笔新豆子</button>`;
+      e.innerHTML = `<svg viewBox="0 0 24 24" fill="#D9CDB8" style="width:76px;height:76px"><use href="#i-mascot"/></svg><p>还没有豆子。记下第一支，它就会出现在这里。</p><button type="button" class="btn pri" data-act="new-bean">${icon('i-plus')}豆子上新</button>`;
     } else {
       e.innerHTML = `<svg viewBox="0 0 24 24" fill="#D9CDB8" style="width:64px;height:64px"><use href="#i-beans"/></svg><p>没有符合筛选条件的豆子。</p><button type="button" class="btn" data-act="show-all">查看所有豆子</button>`;
     }
@@ -299,7 +300,7 @@
         : `已经可以喝了${leftHtml ? '，' + leftHtml : ''}。`;
     const extras = [['庄园', ex.estate], ['处理站', ex.station], ['品种', ex.variety], ['海拔', ex.altitude], ['风味', ex.flavor], ['备注', ex.notes]]
       .filter((x) => x[1]).map((x) => `<div class="kv"><i>${x[0]}</i><span>${esc(x[1])}</span></div>`).join('');
-    const pIcon = processIcon(b.process);
+    const pEmoji = processEmoji(b.process);
     show(dlg, `<div class="box">
       <button type="button" class="icon-btn x" data-x title="关闭">${icon('i-close')}</button>
       <div class="d-hero">
@@ -317,7 +318,7 @@
         ${kv('养豆天数', b.restDays != null ? b.restDays + ' 天' : '', 'i-sleep')}
         ${kv('可以开始喝', r ? md(r) : '', 'i-happy')}
         ${kv('累计喝掉', fmtG(consumed(b)) + ' g', 'i-cup')}
-        ${kv('处理法', b.process ? (pIcon ? icon(pIcon) : '') + esc(b.process) : '')}
+        ${kv('处理法', b.process ? (pEmoji ? pEmoji + ' ' : '') + esc(b.process) : '')}
         ${kv('烘焙程度', esc(b.roast))}
         ${kv('价格', b.price != null ? '¥' + b.price : '', 'i-tag')}
         ${kv('克重', b.weight != null ? fmtG(b.weight) + ' g' : '')}
