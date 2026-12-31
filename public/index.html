@@ -159,7 +159,7 @@
       <div><b>咖啡架</b><span>COFFEE SHELF</span></div>
     </div>
     <div class="side-actions">
-      <button class="act act-blue" id="addBeanBtn"><svg class="ic"><use href="#i-plus"/></svg>豆子上新</button>
+      <button class="act act-blue" id="addBeanBtn"><svg class="ic"><use href="#i-plus"/></svg>新豆上架</button>
       <button class="act act-orange" id="addDrinkBtn"><svg class="ic"><use href="#i-cup"/></svg>今天喝点</button>
     </div>
     <nav class="nav">
@@ -167,6 +167,7 @@
       <button class="nav-item" data-view="brews"><svg class="ic"><use href="#i-kettle"/></svg>冲煮法</button>
       <button class="nav-item" data-view="heat"><svg class="ic"><use href="#i-heat"/></svg>喝了么</button>
     </nav>
+    <div class="side-foot"><svg class="mascot-sm"><use href="#i-mascot"/></svg><span>Made by <b>Terrrry98</b></span></div>
   </aside>
 
   <main class="main">
@@ -175,10 +176,12 @@
         <h1>咖啡豆</h1>
         <div class="stats" id="stats"></div>
       </header>
-      <div class="filters" id="filters"></div>
-      <div class="list-head">
-        <span id="count"></span>
-        <div class="sort" id="sort"></div>
+      <div class="sticky-bar">
+        <div class="filters" id="filters"></div>
+        <div class="list-head">
+          <span id="count"></span>
+          <div class="sort" id="sort"></div>
+        </div>
       </div>
       <div id="grid"></div>
       <div class="empty hidden" id="empty"></div>

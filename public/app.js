@@ -10,7 +10,7 @@
   const PROCESS_HINTS = ['水洗', '日晒', '蜜处理', '厌氧日晒', '厌氧发酵', '半水洗', '湿刨法', '酒酿处理'];
   const PROCESS_EMOJI = [[/厌氧|发酵|碳酸|酒酿|酵母/, '🫧'], [/蜜/, '🐝'], [/日晒|自然/, '☀️'], [/水洗|湿刨/, '💧']];
   const ORIGIN_HINTS = ['埃塞俄比亚', '肯尼亚', '哥伦比亚', '巴拿马', '中国云南', '厄瓜多尔', '危地马拉', '印度尼西亚', '巴西', '哥斯达黎加'];
-  const SORTS = [['roast', '烘焙日期'], ['new', '新到'], ['rating', '评分'], ['price', '克价']];
+  const SORTS = [['roast', '烘焙日期'], ['rating', '评分'], ['price', '克价']];
   const PH_COLORS = ['#5FA8D3', '#6FB43A', '#F2A93B', '#7CC3EC', '#C9664A', '#8CC63F'];
   const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.1 1.2-6.6L2.5 9.5l6.6-.9z"/></svg>';
   const DASH = '\u2014';
@@ -143,7 +143,6 @@
     const s = state.sort;
     return list.slice().sort((a, b) => {
       if (s === 'roast') return byDate(a, b);
-      if (s === 'new') return byDate(b, a);
       if (s === 'rating') return (b.rating || 0) - (a.rating || 0);
       return (unitPrice(b) == null ? -Infinity : unitPrice(b)) - (unitPrice(a) == null ? -Infinity : unitPrice(a));
     });
@@ -214,7 +213,7 @@
     e.classList.toggle('hidden', !!list.length);
     if (list.length) return;
     if (!beans.length) {
-      e.innerHTML = `<svg viewBox="0 0 24 24" fill="#D9CDB8" style="width:76px;height:76px"><use href="#i-mascot"/></svg><p>还没有豆子。记下第一支，它就会出现在这里。</p><button type="button" class="btn pri" data-act="new-bean">${icon('i-plus')}豆子上新</button>`;
+      e.innerHTML = `<svg viewBox="0 0 24 24" fill="#D9CDB8" style="width:76px;height:76px"><use href="#i-mascot"/></svg><p>还没有豆子。记下第一支，它就会出现在这里。</p><button type="button" class="btn pri" data-act="new-bean">${icon('i-plus')}新豆上架</button>`;
     } else {
       e.innerHTML = `<svg viewBox="0 0 24 24" fill="#D9CDB8" style="width:64px;height:64px"><use href="#i-beans"/></svg><p>没有符合筛选条件的豆子。</p><button type="button" class="btn" data-act="show-all">查看所有豆子</button>`;
     }
@@ -222,24 +221,29 @@
 
   /* ---------- 热力图页 ---------- */
   function renderHeat() {
-    const end = addDays(today(), -365 * state.heatOffset);
-    const start = addDays(end, -364);
+    const year = today().getFullYear() - state.heatOffset;
+    const start = new Date(year, 0, 1);
+    const end = new Date(year, 11, 31);
+    const t = today();
     const sKey = ymd(start), eKey = ymd(end);
     const gridStart = addDays(start, -((start.getDay() + 6) % 7));
     const cols = Math.ceil((diff(gridStart, end) + 1) / 7);
     let lastM = -1;
     const byDay = {};
     let totalG = 0;
+    let money = 0;
     drinks.forEach((d) => {
       if (d.date < sKey || d.date > eKey) return;
       byDay[d.date] = (byDay[d.date] || 0) + (Number(d.grams) || 0);
       totalG += Number(d.grams) || 0;
+      const b = beans.find((y) => y.id === d.beanId);
+      if (b && b.price && b.weight) money += (Number(d.grams) || 0) * (b.price / b.weight);
     });
     let cells = '';
     for (let i = 0; i < cols * 7; i++) {
       const d = addDays(gridStart, i);
       const key = ymd(d);
-      if (d < start || d > end) { cells += '<i class="off"></i>'; continue; }
+      if (d < start || d > end || d > t) { cells += '<i class="off"></i>'; continue; }
       const g = byDay[key] || 0;
       const lv = g <= 0 ? 0 : g < 15 ? 1 : g < 30 ? 2 : g < 45 ? 3 : 4;
       cells += `<i class="l${lv}${state.heatPick === key ? ' pick' : ''}" data-date="${key}" title="${md(d)}${g ? ' · ' + fmtG(g) + ' g' : ''}"></i>`;
@@ -252,9 +256,9 @@
     }
     $('#heat').innerHTML = cells;
     $('#heatMonths').innerHTML = months.join('');
-    $('#heatRange').textContent = pad(start) + ' \u2013 ' + pad(end);
+    $('#heatRange').textContent = year + ' 年';
     $('#heatNext').disabled = state.heatOffset === 0;
-    $('#heatStats').innerHTML = `<div class="hs"><b>${Object.keys(byDay).length}</b><span>天喝过咖啡</span></div><div class="hs"><b>${fmtG(totalG)}</b><span>克 · 总共喝掉</span></div>`;
+    $('#heatStats').innerHTML = `<div class="hs"><b>${Object.keys(byDay).length}</b><span>天喝过咖啡</span></div><div class="hs"><b>${fmtG(totalG)}</b><span>克 · 总共喝掉</span></div><div class="hs"><b>¥${parseFloat(money.toFixed(2))}</b><span>这一年喝掉的花费</span></div>`;
     renderDay();
   }
   function renderDay() {
@@ -430,7 +434,7 @@
     const hasExtra = b && b.extras && Object.values(b.extras).some(Boolean);
     show(dlg, `<form class="box" id="beanForm" novalidate>
       <button type="button" class="icon-btn x" data-x>${icon('i-close')}</button>
-      <div class="f-head"><h2>${b ? '编辑豆子' : '豆子上新'}</h2><p>带 * 的三项必填，其他都可以以后再补。</p></div>
+      <div class="f-head"><h2>${b ? '编辑豆子' : '新豆上架'}</h2><p>带 * 的三项必填，其他都可以以后再补。</p></div>
       <div class="f-top">
         <div id="uploadWrap">${uploadHtml()}</div>
         <div class="form-grid">
@@ -685,6 +689,13 @@
   document.addEventListener('click', (e) => { if (!e.target.closest('.mselect')) document.querySelectorAll('.mselect.open').forEach((m) => m.classList.remove('open')); });
   $('#lightbox').addEventListener('click', () => { $('#lightbox').close(); });
   $('#sort').addEventListener('click', (e) => { const b = e.target.closest('[data-sort]'); if (b) { state.sort = b.dataset.sort; renderBeans(); } });
+  const stickyBar = $('.sticky-bar');
+  if (stickyBar && 'IntersectionObserver' in window) {
+    const sen = document.createElement('i');
+    sen.style.cssText = 'display:block;height:0;';
+    stickyBar.parentNode.insertBefore(sen, stickyBar);
+    new IntersectionObserver((es) => { stickyBar.classList.toggle('stuck', !es[0].isIntersecting); }).observe(sen);
+  }
   $('#empty').addEventListener('click', (e) => {
     if (e.target.closest('[data-act="new-bean"]')) openForm(null);
     if (e.target.closest('[data-act="show-all"]')) { Object.keys(state.f).forEach((k) => state.f[k].clear()); renderBeans(); }
@@ -707,8 +718,14 @@
     }
   });
 
-  $('#heatPrev').addEventListener('click', () => { state.heatOffset++; state.heatPick = ymd(addDays(today(), -365 * state.heatOffset)); renderHeat(); });
-  $('#heatNext').addEventListener('click', () => { if (state.heatOffset > 0) { state.heatOffset--; state.heatPick = ymd(addDays(today(), -365 * state.heatOffset)); renderHeat(); } });
+  $('#heatPrev').addEventListener('click', () => { state.heatOffset++; pickInYear(); renderHeat(); });
+  $('#heatNext').addEventListener('click', () => { if (state.heatOffset > 0) { state.heatOffset--; pickInYear(); renderHeat(); } });
+  function pickInYear() {
+    const year = today().getFullYear() - state.heatOffset;
+    const end = new Date(year, 11, 31);
+    const key = ymd(today() < end ? today() : end);
+    if (state.heatPick.slice(0, 4) !== String(year)) state.heatPick = key;
+  }
   $('#heat').addEventListener('click', (e) => { const c = e.target.closest('i[data-date]'); if (c) { state.heatPick = c.dataset.date; renderHeat(); } });
   $('#day').addEventListener('click', async (e) => {
     const add = e.target.closest('[data-add-drink]');
