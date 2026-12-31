@@ -12,6 +12,7 @@ const UPLOAD_DIR = path.join(ROOT, 'uploads');
 const INBOX_DIR = path.join(ROOT, 'inbox');
 const BEANS_FILE = path.join(DATA_DIR, 'beans.json');
 const DRINKS_FILE = path.join(DATA_DIR, 'drinks.json');
+const BREWS_FILE = path.join(DATA_DIR, 'brews.json');
 const PORT = Number(process.env.PORT || 5178);
 const HOST = '127.0.0.1';
 const ROASTS = ['浅烘', '中浅烘', '中烘', '中深烘', '深烘'];
@@ -89,6 +90,7 @@ function normalizeBean(input, prev) {
     process: str(x.process),
     image: str(x.image),
     roastDate: str(x.roastDate),
+    purchased: str(x.purchased) || ((prev && prev.purchased) || (!prev ? new Date().toISOString().slice(0, 10) : '')),
     restDays: num(x.restDays),
     brewMethod: str(x.brewMethod),
     price: num(x.price),
@@ -136,13 +138,36 @@ function validateDrink(d, beans) {
   return null;
 }
 
+function normalizeBrew(input, prev) {
+  const x = Object.assign({}, prev || {}, input || {});
+  return {
+    id: (prev && prev.id) || x.id || newId('w'),
+    name: str(x.name),
+    dose: num(x.dose),
+    temp: num(x.temp) != null ? num(x.temp) : str(x.temp),
+    ratio: str(x.ratio),
+    grind: str(x.grind),
+    grinder: str(x.grinder),
+    dripper: str(x.dripper),
+    brand: str(x.brand),
+    steps: Array.isArray(x.steps) ? x.steps.map(str).filter(Boolean) : (str(x.steps) ? str(x.steps).split('\n').map(str).filter(Boolean) : []),
+    createdAt: (prev && prev.createdAt) || x.createdAt || new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+}
+
+function validateBrew(b) {
+  if (!b.name) return '名字是必填项';
+  return null;
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const p = decodeURIComponent(url.pathname);
 
   try {
     if (p === '/api/data' && req.method === 'GET') {
-      return json(res, 200, { beans: readJson(BEANS_FILE), drinks: readJson(DRINKS_FILE) });
+      return json(res, 200, { beans: readJson(BEANS_FILE), drinks: readJson(DRINKS_FILE), brews: readJson(BREWS_FILE) });
     }
 
     if (p === '/api/beans' && req.method === 'POST') {
@@ -227,6 +252,40 @@ const server = http.createServer(async (req, res) => {
       if (idx < 0) return json(res, 404, { error: '没有这笔记录' });
       drinks.splice(idx, 1);
       writeJson(DRINKS_FILE, drinks);
+      return json(res, 200, { ok: true });
+    }
+
+    if (p === '/api/brews' && req.method === 'POST') {
+      const body = JSON.parse((await readBody(req)) || '{}');
+      const brews = readJson(BREWS_FILE);
+      const idx = brews.findIndex((b) => b.id === body.id);
+      const brew = normalizeBrew(body, idx >= 0 ? brews[idx] : null);
+      const err = validateBrew(brew);
+      if (err) return json(res, 400, { error: err });
+      if (idx >= 0) brews[idx] = brew; else brews.push(brew);
+      writeJson(BREWS_FILE, brews);
+      return json(res, 200, { brew });
+    }
+
+    const mw = /^\/api\/brews\/([\w-]+)$/.exec(p);
+    if (mw && req.method === 'PUT') {
+      const body = JSON.parse((await readBody(req)) || '{}');
+      const brews = readJson(BREWS_FILE);
+      const idx = brews.findIndex((b) => b.id === mw[1]);
+      if (idx < 0) return json(res, 404, { error: '没有这个配方' });
+      const brew = normalizeBrew(body, brews[idx]);
+      const err = validateBrew(brew);
+      if (err) return json(res, 400, { error: err });
+      brews[idx] = brew;
+      writeJson(BREWS_FILE, brews);
+      return json(res, 200, { brew });
+    }
+    if (mw && req.method === 'DELETE') {
+      const brews = readJson(BREWS_FILE);
+      const idx = brews.findIndex((b) => b.id === mw[1]);
+      if (idx < 0) return json(res, 404, { error: '没有这个配方' });
+      brews.splice(idx, 1);
+      writeJson(BREWS_FILE, brews);
       return json(res, 200, { ok: true });
     }
 
