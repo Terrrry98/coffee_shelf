@@ -567,6 +567,7 @@
     if (again) again.classList.add('open');
   });
   document.addEventListener('click', (e) => { if (!e.target.closest('.mselect')) document.querySelectorAll('.mselect.open').forEach((m) => m.classList.remove('open')); });
+  $('#lightbox').addEventListener('click', () => { $('#lightbox').close(); });
   $('#sort').addEventListener('click', (e) => { const b = e.target.closest('[data-sort]'); if (b) { state.sort = b.dataset.sort; renderBeans(); } });
   $('#empty').addEventListener('click', (e) => {
     if (e.target.closest('[data-act="new-bean"]')) openForm(null);
@@ -593,6 +594,8 @@
 
   $('#beanDlg').addEventListener('click', async (e) => {
     const dlg = $('#beanDlg');
+    const pic = e.target.closest('.d-pic img');
+    if (pic) { $('#lightbox').showModal(); $('img', $('#lightbox')).src = pic.src; return; }
     const rb = e.target.closest('#roastSeg button');
     if (rb) { state.formRoast = rb.dataset.roast; $('#roastSeg', dlg).querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === rb)); return; }
     if (e.target.closest('#clearRate')) { state.formRating = 0; setPicker($('#fPicker', dlg), 0); return; }
