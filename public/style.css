@@ -156,6 +156,9 @@ input, select, textarea { font-family: inherit; font-size: 13px; color: var(--in
 .info div { display: flex; gap: 8px; align-items: center; }
 .info i { font-style: normal; width: 104px; flex: none; color: var(--ink-3); letter-spacing: .3px; white-space: nowrap; }
 .info i em { font-style: normal; display: inline-block; width: 53px; }
+.bean-ic { vertical-align: -2.5px; }
+.info .bean-ic { width: 14px; height: 14px; }
+.ms-panel .bean-ic, .kv .bean-ic { width: 14px; height: 14px; flex: none; }
 .info .ic { width: 13px; height: 13px; color: var(--blue); margin-right: 1px; }
 .foot { display: flex; justify-content: space-between; align-items: center; margin: 10px 4px 0; padding-top: 9px; border-top: 1px dashed var(--line); }
 .left { font-size: 12px; color: var(--ink-2); white-space: nowrap; }

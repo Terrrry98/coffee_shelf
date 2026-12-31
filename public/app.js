@@ -79,7 +79,8 @@
     for (const [re, e] of PROCESS_EMOJI) if (re.test(p || '')) return e;
     return '';
   }
-  const ROAST_EMOJI = { 浅烘: '🌤️', 中浅烘: '⛅', 中烘: '🌥️', 中深烘: '🌆', 深烘: '🌃' };
+  const ROAST_COLORS = { 浅烘: '#D8B88C', 中浅烘: '#B98F55', 中烘: '#966C3C', 中深烘: '#6C4523', 深烘: '#422713' };
+  const roastIcon = (v) => (ROAST_COLORS[v] ? `<svg class="ic bean-ic" style="color:${ROAST_COLORS[v]}"><use href="#i-bean"/></svg>` : '');
   const beanLabel = (b) => b.brand + (b.name ? ' ' + b.name : '');
   function phColor(s) { let h = 0; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PH_COLORS[h % PH_COLORS.length]; }
   function picHtml(b) {
@@ -152,7 +153,7 @@
     const statusItems = [{ v: 'ready', t: STATUS.ready.label }, { v: 'resting', t: STATUS.resting.label }, { v: 'done', t: STATUS.done.label }];
     const ms = (key, label, values, val) => {
       val = val || ((b) => (key === 'process' ? b.process : b[key]) || '');
-      const fEmoji = (k, v) => (k === 'roast' ? ROAST_EMOJI[v] || '' : k === 'process' ? processEmoji(v) : '');
+      const fEmoji = (k, v) => (k === 'roast' ? roastIcon(v) : k === 'process' ? processEmoji(v) : '');
     const rows = values.map((o) => { const em = fEmoji(key, o.v); return `<label><input type="checkbox" value="${esc(o.v)}" ${f[key].has(o.v) ? 'checked' : ''}><span>${em ? em + ' ' : ''}${esc(o.t)}</span><span class="ms-c">${beans.filter((b) => val(b) === o.v).length}</span></label>`; }).join('');
       const empty = key !== 'status' && beans.some((b) => !val(b)) ? `<label><input type="checkbox" value="" ${f[key].has('') ? 'checked' : ''}><span>未填写</span></label>` : '';
       return `<div class="mselect" data-key="${key}"><button type="button" class="ms-btn ${f[key].size ? 'on' : ''}">${label}${f[key].size ? `<b>${f[key].size}</b>` : ''}${icon('i-caret')}</button>
@@ -179,7 +180,7 @@
       <div class="sub">${esc([b.origin, b.region].filter(Boolean).join(' · ')) || DASH}</div>
       <div class="info">
         ${b.process ? `<div><i><em>PROCESS</em>处理法</i>${pEmoji ? pEmoji + ' ' : ''}${esc(b.process)}</div>` : ''}
-        <div><i><em>ROAST</em>烘焙程度</i>${b.roast ? (ROAST_EMOJI[b.roast] || '') + ' ' + esc(b.roast) : DASH}</div>
+        <div><i><em>ROAST</em>烘焙程度</i>${b.roast ? roastIcon(b.roast) + ' ' + esc(b.roast) : DASH}</div>
         <div><i><em>ROASTED</em>烘焙日期</i>${esc(b.roastDate)}</div>
       </div>
       <div class="foot"><span class="left">${foot}${price}</span>${b.rating ? starsHtml(b.rating) : '<span class="left">还没评价</span>'}</div>
@@ -320,7 +321,7 @@
         ${kv('可以开始喝', r ? md(r) : '', 'i-happy')}
         ${kv('累计喝掉', fmtG(consumed(b)) + ' g', 'i-cup')}
         ${kv('处理法', b.process ? (pEmoji ? pEmoji + ' ' : '') + esc(b.process) : '')}
-        ${kv('烘焙程度', esc(b.roast))}
+        ${kv('烘焙程度', b.roast ? roastIcon(b.roast) + ' ' + esc(b.roast) : '')}
         ${kv('价格', b.price != null ? '¥' + b.price : '', 'i-tag')}
         ${kv('克重', b.weight != null ? fmtG(b.weight) + ' g' : '')}
         ${kv('克价', ppg != null ? '¥' + ppg.toFixed(2) + '/g' : '', 'i-tag')}
