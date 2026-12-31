@@ -18,3 +18,5 @@ uploads/*
 # inbox 只是临时放图片的地方，不记录内容
 inbox/*
 !inbox/.gitkeep
+_chrome-tmp/
+_shot*.png
