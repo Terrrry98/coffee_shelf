@@ -152,7 +152,8 @@
     const statusItems = [{ v: 'ready', t: STATUS.ready.label }, { v: 'resting', t: STATUS.resting.label }, { v: 'done', t: STATUS.done.label }];
     const ms = (key, label, values, val) => {
       val = val || ((b) => (key === 'process' ? b.process : b[key]) || '');
-      const rows = values.map((o) => `<label><input type="checkbox" value="${esc(o.v)}" ${f[key].has(o.v) ? 'checked' : ''}><span>${esc(o.t)}</span><span class="ms-c">${beans.filter((b) => val(b) === o.v).length}</span></label>`).join('');
+      const fEmoji = (k, v) => (k === 'roast' ? ROAST_EMOJI[v] || '' : k === 'process' ? processEmoji(v) : '');
+    const rows = values.map((o) => { const em = fEmoji(key, o.v); return `<label><input type="checkbox" value="${esc(o.v)}" ${f[key].has(o.v) ? 'checked' : ''}><span>${em ? em + ' ' : ''}${esc(o.t)}</span><span class="ms-c">${beans.filter((b) => val(b) === o.v).length}</span></label>`; }).join('');
       const empty = key !== 'status' && beans.some((b) => !val(b)) ? `<label><input type="checkbox" value="" ${f[key].has('') ? 'checked' : ''}><span>未填写</span></label>` : '';
       return `<div class="mselect" data-key="${key}"><button type="button" class="ms-btn ${f[key].size ? 'on' : ''}">${label}${f[key].size ? `<b>${f[key].size}</b>` : ''}${icon('i-caret')}</button>
         <div class="ms-panel">${rows + empty || '<div class="ms-empty">还没有豆子</div>'}</div></div>`;
@@ -171,15 +172,15 @@
     const left = remaining(b);
     const pEmoji = processEmoji(b.process);
     const foot = left != null ? `剩 <b>${fmtG(left)}</b> g` : '克重未填';
-    const price = ppg != null ? ` · ¥${ppg.toFixed(2)}/g` : (b.price != null ? ` · ¥${b.price}` : '');
+    const price = ppg != null ? ` · <b>¥${ppg.toFixed(2)}/g</b>` : (b.price != null ? ` · <b>¥${b.price}</b>` : '');
     return `<article class="card ${st === 'done' ? 'done' : ''}" data-id="${esc(b.id)}" tabindex="0">
       <div class="pic">${picHtml(b)}<span class="state ${st}">${icon(STATUS[st].icon)}${statusLabel(b)}</span></div>
       <div class="ttl"><b>${esc(b.brand)}</b>${b.name ? `<span>${esc(b.name)}</span>` : ''}</div>
       <div class="sub">${esc([b.origin, b.region].filter(Boolean).join(' · ')) || DASH}</div>
       <div class="info">
-        ${b.process ? `<div><i>PROCESS 处理法</i>${pEmoji ? pEmoji + ' ' : ''}${esc(b.process)}</div>` : ''}
-        <div><i>ROAST 烘焙程度</i>${b.roast ? (ROAST_EMOJI[b.roast] || '') + ' ' + esc(b.roast) : DASH}</div>
-        <div><i>ROASTED 烘焙日期</i>${esc(b.roastDate)}</div>
+        ${b.process ? `<div><i><em>PROCESS</em>处理法</i>${pEmoji ? pEmoji + ' ' : ''}${esc(b.process)}</div>` : ''}
+        <div><i><em>ROAST</em>烘焙程度</i>${b.roast ? (ROAST_EMOJI[b.roast] || '') + ' ' + esc(b.roast) : DASH}</div>
+        <div><i><em>ROASTED</em>烘焙日期</i>${esc(b.roastDate)}</div>
       </div>
       <div class="foot"><span class="left">${foot}${price}</span>${b.rating ? starsHtml(b.rating) : '<span class="left">还没评价</span>'}</div>
     </article>`;
