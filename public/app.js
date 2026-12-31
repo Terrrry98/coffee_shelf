@@ -86,7 +86,7 @@
   const beanLabel = (b) => b.brand + (b.name ? ' ' + b.name : '');
   function phColor(s) { let h = 0; for (const c of String(s || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PH_COLORS[h % PH_COLORS.length]; }
   function picHtml(b) {
-    if (b.image) return `<img src="${esc(b.image)}" alt="">`;
+    if (b.image) return `<img src="${esc(b.image)}" alt="" loading="lazy">`;
     return `<div class="ph" style="background:${phColor(b.brand)}"><span>${esc((b.brand || '豆').slice(0, 1))}</span></div>`;
   }
   function statusLabel(b) {
